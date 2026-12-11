@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BioAnim Studio — Biology Animation Creator</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Header / Toolbar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand" title="BioAnim Studio">
+          <span class="brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 32 32" width="24" height="24">
+              <circle cx="16" cy="16" r="13" fill="#10b981" fill-opacity="0.18" stroke="#10b981" stroke-width="2.2"/>
+              <circle cx="14" cy="15" r="5" fill="#06b6d4" fill-opacity="0.7" stroke="#06b6d4" stroke-width="1.5"/>
+              <circle cx="22" cy="11" r="2.2" fill="#34d399"/>
+              <circle cx="21" cy="21" r="2.6" fill="#f59e0b"/>
+              <circle cx="10" cy="22" r="1.8" fill="#a78bfa"/>
+            </svg>
+          </span>
+          <span class="brand-name">BioAnim</span>
+        </div>
+
+        <div class="divider-v"></div>
+
+        <input
+          id="project-title"
+          class="project-title-input"
+          type="text"
+          value="Untitled Biology Animation"
+          aria-label="Animation title"
+          maxlength="80"
+        />
+        <span id="save-status" class="save-status" title="Auto-save status">Saved</span>
+      </div>
+
+      <div class="topbar-center">
+        <button id="btn-undo" class="icon-btn" title="Undo (Ctrl/Cmd+Z)" aria-label="Undo">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 14L4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+        </button>
+        <button id="btn-redo" class="icon-btn" title="Redo (Ctrl/Cmd+Shift+Z)" aria-label="Redo">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 14l5-5-5-5"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg>
+        </button>
+
+        <div class="divider-v"></div>
+
+        <button id="btn-grid-toggle" class="tool-pill active" title="Toggle stage grid">Grid</button>
+        <button id="btn-paths-toggle" class="tool-pill active" title="Show sprite motion paths">Motion Paths</button>
+        <button id="btn-onion-toggle" class="tool-pill" title="Show ghosted previous/next keyframes">Onion Skin</button>
+        <button id="btn-autokey-toggle" class="tool-pill autokey active" title="Automatically record keyframes when moving or editing sprites at any timestamp">
+          <span class="rec-dot"></span> Auto-Key
+        </button>
+      </div>
+
+      <div class="topbar-right">
+        <button id="btn-library" class="btn btn-secondary" title="Open saved animations & biology templates">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          <span>Library</span>
+          <span id="saved-count-badge" class="badge">0</span>
+        </button>
+        <button id="btn-save" class="btn btn-primary" title="Save animation to browser storage (Ctrl/Cmd+S)">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+          <span>Save</span>
+        </button>
+        <button id="btn-export" class="btn btn-secondary" title="Export video, image, or JSON project">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>Export</span>
+        </button>
+        <button id="btn-help" class="icon-btn" title="Quick guide & shortcuts" aria-label="Help">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace (Left Sprites | Center Stage | Right Inspector) -->
+    <div class="workspace">
+      <!-- Left Panel: Biology Sprite Library -->
+      <aside class="panel panel-left">
+        <div class="panel-header">
+          <h2>Biology Sprites</h2>
+          <span class="panel-hint">Click or drag to stage</span>
+        </div>
+
+        <div class="sprite-search-wrap">
+          <input
+            id="sprite-search"
+            type="search"
+            placeholder="Search DNA, cell, virus, arrow..."
+            aria-label="Search biology sprites"
+          />
+        </div>
+
+        <div id="sprite-categories" class="category-tabs" role="tablist">
+          <button class="cat-tab active" data-category="all">All</button>
+          <button class="cat-tab" data-category="cells">Cells</button>
+          <button class="cat-tab" data-category="molecules">Molecules</button>
+          <button class="cat-tab" data-category="microbes">Immunity</button>
+          <button class="cat-tab" data-category="anatomy">Diagrams</button>
+        </div>
+
+        <div id="sprite-grid" class="sprite-grid" aria-label="Available biology sprites"></div>
+      </aside>
+
+      <!-- Center Panel: Stage Canvas -->
+      <main class="stage-area">
+        <div id="tip-banner" class="tip-banner">
+          <span>
+            <strong>How to animate:</strong>
+            1) Add sprites from the left &rarr;
+            2) Move the timeline playhead below &rarr;
+            3) Drag, resize, or rotate sprites to auto-create keyframes &rarr;
+            4) Press <strong>Play</strong>!
+          </span>
+          <button id="btn-dismiss-tip" class="tip-close" aria-label="Dismiss tip">&times;</button>
+        </div>
+
+        <div class="stage-viewport" id="stage-viewport">
+          <div class="stage-frame" id="stage-frame">
+            <svg
+              id="stage-svg"
+              viewBox="0 0 960 540"
+              xmlns="http://www.w3.org/2000/svg"
+              class="stage-svg"
+            >
+              <defs>
+                <pattern id="stage-grid-pattern" width="40" height="40" patternUnits="userSpaceOnUse">
+                  <path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(148,163,184,0.22)" stroke-width="1"/>
+                </pattern>
+                <filter id="sprite-shadow" x="-20%" y="-20%" width="140%" height="140%">
+                  <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.16"/>
+                </filter>
+              </defs>
+
+              <!-- Background -->
+              <rect id="stage-bg-rect" x="0" y="0" width="960" height="540" fill="#f8fafc" />
+              <rect id="stage-grid-rect" x="0" y="0" width="960" height="540" fill="url(#stage-grid-pattern)" />
+
+              <!-- Onion skin layer -->
+              <g id="stage-onion-layer" pointer-events="none"></g>
+
+              <!-- Motion paths layer -->
+              <g id="stage-paths-layer" pointer-events="none"></g>
+
+              <!-- Main sprites layer -->
+              <g id="stage-sprites-layer"></g>
+
+              <!-- Caption overlay inside SVG so it also exports cleanly -->
+              <g id="stage-caption-layer" pointer-events="none"></g>
+
+              <!-- Interactive selection & transform gizmos -->
+              <g id="stage-overlay-layer"></g>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Stage Bottom Quick Bar -->
+        <div class="stage-statusbar">
+          <div class="status-left">
+            <label class="inline-select-label">
+              Backdrop:
+              <select id="stage-backdrop-select">
+                <option value="lab">Lab Paper</option>
+                <option value="cytoplasm">Cytoplasm Cream</option>
+                <option value="chloroplast">Plant Mint</option>
+                <option value="bloodstream">Bloodstream Rose</option>
+                <option value="ocean">Aquatic Blue</option>
+                <option value="microscope">Microscope Darkfield</option>
+              </select>
+            </label>
+            <button id="btn-add-caption" class="btn-mini" title="Add an explanatory caption at the current time">
+              + Add Caption Here
+            </button>
+          </div>
+          <div class="status-right">
+            <span id="stage-coords">x: 0, y: 0</span>
+            <span class="divider-dot">&bull;</span>
+            <span id="stage-object-count">0 sprites</span>
+          </div>
+        </div>
+      </main>
+
+      <!-- Right Panel: Inspector -->
+      <aside class="panel panel-right">
+        <div class="panel-header">
+          <h2>Inspector</h2>
+        </div>
+
+        <div id="inspector-empty" class="inspector-empty">
+          <div class="inspector-empty-icon">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/></svg>
+          </div>
+          <p>Select a sprite on the stage or timeline to edit its properties, label, motion, and keyframes.</p>
+          <div class="scene-settings-card">
+            <h3>Animation Settings</h3>
+            <label class="field">
+              <span>Duration (seconds)</span>
+              <input id="scene-duration" type="number" min="2" max="60" step="1" value="8" />
+            </label>
+            <label class="field">
+              <span>Description / Notes</span>
+              <textarea id="scene-description" rows="3" placeholder="Explain what biology concept this animation shows..."></textarea>
+            </label>
+          </div>
+        </div>
+
+        <div id="inspector-sprite" class="inspector-body hidden">
+          <div class="inspector-section">
+            <div class="section-row-between">
+              <h3 id="insp-sprite-type">Sprite</h3>
+              <div class="btn-group">
+                <button id="btn-duplicate-sprite" class="btn-mini" title="Duplicate sprite (Ctrl/Cmd+D)">Duplicate</button>
+                <button id="btn-delete-sprite" class="btn-mini btn-danger" title="Delete sprite (Del)">Delete</button>
+              </div>
+            </div>
+
+            <label class="field">
+              <span>Name (Timeline)</span>
+              <input id="insp-name" type="text" maxlength="40" />
+            </label>
+
+            <label class="field">
+              <span>On-Stage Label / Text</span>
+              <input id="insp-label" type="text" placeholder="Optional caption on sprite" maxlength="80" />
+            </label>
+
+            <div class="field-grid-2">
+              <label class="field">
+                <span>Accent Color</span>
+                <div class="color-row">
+                  <input id="insp-color" type="color" value="#10b981" />
+                  <button id="btn-reset-color" class="btn-mini" title="Reset default color">Reset</button>
+                </div>
+              </label>
+              <label class="field">
+                <span>Ambient Motion</span>
+                <select id="insp-motion">
+                  <option value="none">None</option>
+                  <option value="float">Gentle Float</option>
+                  <option value="pulse">Pulse / Breathe</option>
+                  <option value="wiggle">Microbe Wiggle</option>
+                  <option value="spin">Slow Spin</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <div class="inspector-section">
+            <div class="section-row-between">
+              <h3>Transform at <span id="insp-time-readout" class="mono">0.0s</span></h3>
+              <button id="btn-add-keyframe" class="btn-mini btn-accent" title="Insert or update keyframe at current time">
+                &#9670; Keyframe
+              </button>
+            </div>
+
+            <div class="field-grid-2">
+              <label class="field">
+                <span>X Position</span>
+                <input id="insp-x" type="number" step="5" />
+              </label>
+              <label class="field">
+                <span>Y Position</span>
+                <input id="insp-y" type="number" step="5" />
+              </label>
+            </div>
+
+            <div class="field-grid-2">
+              <label class="field">
+                <span>Scale</span>
+                <input id="insp-scale" type="number" min="0.15" max="4" step="0.05" />
+              </label>
+              <label class="field">
+                <span>Rotation (&deg;)</span>
+                <input id="insp-rot" type="number" min="-720" max="720" step="5" />
+              </label>
+            </div>
+
+            <label class="field">
+              <div class="field-label-row">
+                <span>Opacity</span>
+                <span id="insp-opacity-val" class="mono">100%</span>
+              </div>
+              <input id="insp-opacity" type="range" min="0" max="1" step="0.05" value="1" />
+            </label>
+
+            <div class="field-grid-2">
+              <label class="field">
+                <span>Transition Easing</span>
+                <select id="insp-easing">
+                  <option value="easeInOut">Smooth (Ease In-Out)</option>
+                  <option value="linear">Constant (Linear)</option>
+                  <option value="easeOut">Decelerate (Ease Out)</option>
+                  <option value="easeIn">Accelerate (Ease In)</option>
+                  <option value="bounce">Pop / Bounce</option>
+                  <option value="step">Instant Jump (Step)</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Layer Order</span>
+                <div class="btn-group">
+                  <button id="btn-layer-down" class="btn-mini" title="Send backward">Back</button>
+                  <button id="btn-layer-up" class="btn-mini" title="Bring forward">Front</button>
+                </div>
+              </label>
+            </div>
+
+            <div class="field-row-inline">
+              <label class="checkbox-field">
+                <input id="insp-flipx" type="checkbox" />
+                <span>Flip Horizontal</span>
+              </label>
+              <button id="btn-delete-keyframe" class="btn-mini btn-danger hidden">Remove Keyframe</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Caption Inspector (shown when a caption is selected) -->
+        <div id="inspector-caption" class="inspector-body hidden">
+          <div class="inspector-section">
+            <div class="section-row-between">
+              <h3>Step Caption</h3>
+              <button id="btn-delete-caption" class="btn-mini btn-danger">Delete</button>
+            </div>
+            <label class="field">
+              <span>Explanation Text</span>
+              <textarea id="insp-caption-text" rows="3" placeholder="Explain this step of the biology concept..."></textarea>
+            </label>
+            <div class="field-grid-2">
+              <label class="field">
+                <span>Start (s)</span>
+                <input id="insp-caption-start" type="number" min="0" step="0.2" />
+              </label>
+              <label class="field">
+                <span>End (s)</span>
+                <input id="insp-caption-end" type="number" min="0.2" step="0.2" />
+              </label>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Bottom Panel: Keyframe Timeline & Playback -->
+    <section class="timeline-panel" aria-label="Animation Timeline">
+      <div class="timeline-controls">
+        <div class="playback-group">
+          <button id="btn-skip-start" class="icon-btn" title="Jump to start (0.0s)" aria-label="Jump to start">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><rect x="4" y="5" width="2.5" height="14"/><polygon points="20,5 8.5,12 20,19"/></svg>
+          </button>
+          <button id="btn-play" class="btn-play" title="Play / Pause (Space)" aria-label="Play or Pause">
+            <svg id="icon-play" viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><polygon points="6,4 20,12 6,20"/></svg>
+            <svg id="icon-pause" class="hidden" viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+          </button>
+          <button id="btn-loop" class="tool-pill active" title="Loop playback">Loop</button>
+          <select id="playback-speed" class="speed-select" title="Playback speed" aria-label="Playback speed">
+            <option value="0.5">0.5x</option>
+            <option value="1" selected>1.0x</option>
+            <option value="1.5">1.5x</option>
+            <option value="2">2.0x</option>
+          </select>
+        </div>
+
+        <div class="timecode-display">
+          <span id="time-current" class="mono">0.0s</span>
+          <span class="time-sep">/</span>
+          <span id="time-duration" class="mono">8.0s</span>
+        </div>
+
+        <div class="timeline-right-actions">
+          <button id="btn-timeline-add-kf" class="btn-mini" title="Add keyframe for selected sprite at current time">
+            &#9670; Add Keyframe
+          </button>
+          <label class="inline-select-label">
+            Duration:
+            <input id="timeline-duration-input" type="number" min="2" max="60" step="1" value="8" class="duration-mini-input" />s
+          </label>
+        </div>
+      </div>
+
+      <div class="timeline-body" id="timeline-body">
+        <!-- Sticky left track labels + scrollable right lanes -->
+        <div class="timeline-grid">
+          <div class="timeline-corner">Tracks</div>
+          <div class="timeline-ruler-wrap" id="timeline-ruler-wrap">
+            <div class="timeline-ruler" id="timeline-ruler"></div>
+            <div class="playhead-handle" id="playhead-handle" title="Drag to scrub time"></div>
+          </div>
+
+          <div class="timeline-tracks-scroll" id="timeline-tracks-scroll">
+            <div class="timeline-tracks-inner" id="timeline-tracks-inner">
+              <!-- Populated dynamically: Captions track + one row per sprite -->
+            </div>
+            <div class="playhead-line" id="playhead-line"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Modal: Saved Animations & Starter Templates Library -->
+  <div id="modal-library" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-library-title">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <h2 id="modal-library-title">Animations Library</h2>
+        <div class="modal-header-actions">
+          <button id="btn-new-blank" class="btn btn-primary">+ New Blank Animation</button>
+          <button id="btn-import-json-trigger" class="btn btn-secondary">Import JSON</button>
+          <input id="import-json-input" type="file" accept=".json,application/json" class="hidden" />
+          <button class="modal-close" data-close-modal="modal-library" aria-label="Close">&times;</button>
+        </div>
+      </div>
+
+      <div class="modal-tabs">
+        <button class="modal-tab active" data-lib-tab="saved">My Saved Animations</button>
+        <button class="modal-tab" data-lib-tab="templates">Biology Starter Templates</button>
+      </div>
+
+      <div class="modal-body">
+        <div id="library-saved-list" class="library-grid"></div>
+        <div id="library-templates-list" class="library-grid hidden"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Export -->
+  <div id="modal-export" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-export-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="modal-export-title">Export Animation</h2>
+        <button class="modal-close" data-close-modal="modal-export" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body export-options">
+        <div class="export-card">
+          <div>
+            <h3>Project File (.bioanim.json)</h3>
+            <p>Download the editable animation file to back up, share, or re-import later.</p>
+          </div>
+          <button id="btn-export-json" class="btn btn-primary">Download JSON</button>
+        </div>
+
+        <div class="export-card">
+          <div>
+            <h3>Video Recording (.webm)</h3>
+            <p>Plays the full animation from 0.0s to the end and records a smooth HD video file.</p>
+            <div id="export-video-progress" class="export-progress hidden">Recording... 0%</div>
+          </div>
+          <button id="btn-export-webm" class="btn btn-secondary">Record Video</button>
+        </div>
+
+        <div class="export-card">
+          <div>
+            <h3>Current Frame Image (.png)</h3>
+            <p>Save the current frame on the stage as a crisp high-resolution PNG diagram.</p>
+          </div>
+          <button id="btn-export-png" class="btn btn-secondary">Save PNG</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Help & Shortcuts -->
+  <div id="modal-help" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-help-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="modal-help-title">Quick Guide &amp; Keyboard Shortcuts</h2>
+        <button class="modal-close" data-close-modal="modal-help" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body help-body">
+        <h3>Creating a Biology Animation in 3 Easy Steps</h3>
+        <ol class="help-steps">
+          <li><strong>Add Sprites:</strong> Click or drag cells, organelles, molecules, microbes, arrows, or labels from the left panel onto the stage.</li>
+          <li><strong>Animate with Auto-Key:</strong> Scrub the timeline playhead to a later time (e.g., <code>3.0s</code>), then move, resize, rotate, or fade the sprite. A keyframe diamond is added automatically!</li>
+          <li><strong>Explain &amp; Save:</strong> Click <em>+ Add Caption Here</em> to add timed narration along the bottom, then click <strong>Save</strong> to store it in your browser library or export as JSON/Video.</li>
+        </ol>
+
+        <h3>Keyboard Shortcuts</h3>
+        <div class="shortcut-grid">
+          <div><kbd>Space</kbd> Play / Pause</div>
+          <div><kbd>Ctrl/Cmd</kbd> + <kbd>S</kbd> Save Animation</div>
+          <div><kbd>Ctrl/Cmd</kbd> + <kbd>Z</kbd> Undo</div>
+          <div><kbd>Ctrl/Cmd</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> Redo</div>
+          <div><kbd>Ctrl/Cmd</kbd> + <kbd>D</kbd> Duplicate Sprite</div>
+          <div><kbd>Delete</kbd> / <kbd>Backspace</kbd> Remove Selected</div>
+          <div><kbd>Arrow Keys</kbd> Nudge Sprite</div>
+          <div><kbd>Double-Click</kbd> Edit Sprite Label</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- Scripts (pure ES5/ES6, zero build tools needed) -->
+  <script src="js/sprites.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/presets.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
