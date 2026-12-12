@@ -49,6 +49,7 @@
       "btn-paths-toggle",
       "btn-onion-toggle",
       "btn-autokey-toggle",
+      "btn-ai-generate",
       "btn-library",
       "saved-count-badge",
       "btn-save",
@@ -132,6 +133,13 @@
       "btn-export-png",
       "export-video-progress",
       "modal-help",
+      "modal-ai",
+      "ai-prompt-input",
+      "ai-level-select",
+      "ai-duration-select",
+      "ai-suggestion-chips",
+      "ai-autoplay-checkbox",
+      "btn-ai-run",
       "toast"
     ].forEach(function (id) {
       els[id] = $(id);
@@ -1129,6 +1137,55 @@
     renderAll();
   }
 
+  // ==================== AI GENERATOR MODAL ====================
+  function renderAISuggestions() {
+    if (!els["ai-suggestion-chips"] || !global.BioAI) return;
+    els["ai-suggestion-chips"].innerHTML = "";
+    BioAI.PROMPT_SUGGESTIONS.forEach(function (text) {
+      var chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "ai-chip";
+      chip.textContent = text;
+      chip.addEventListener("click", function () {
+        els["ai-prompt-input"].value = text;
+        els["ai-prompt-input"].focus();
+      });
+      els["ai-suggestion-chips"].appendChild(chip);
+    });
+  }
+
+  function runAIGenerator() {
+    var prompt = els["ai-prompt-input"].value.trim();
+    if (!prompt) {
+      showToast("Describe a biology concept first (or click an example!)");
+      els["ai-prompt-input"].focus();
+      return;
+    }
+    try {
+      var result = BioAI.generateFromPrompt(prompt, {
+        level: els["ai-level-select"].value,
+        duration: els["ai-duration-select"].value
+      });
+      loadProject(
+        result.project,
+        'Generated "' +
+          result.project.title +
+          '" (' +
+          result.spriteCount +
+          " sprites, " +
+          result.captionCount +
+          " captions)"
+      );
+      markDirty(true);
+      closeModal("modal-ai");
+      if (els["ai-autoplay-checkbox"].checked) {
+        startPlayback();
+      }
+    } catch (err) {
+      showToast(err.message || "Could not generate animation");
+    }
+  }
+
   // ==================== LIBRARY MODAL ====================
   function openModal(id) {
     stopPlayback();
@@ -1332,6 +1389,20 @@
     });
 
     els["btn-save"].addEventListener("click", saveCurrentProject);
+
+    els["btn-ai-generate"].addEventListener("click", function () {
+      openModal("modal-ai");
+      els["ai-prompt-input"].focus();
+    });
+
+    els["btn-ai-run"].addEventListener("click", runAIGenerator);
+
+    els["ai-prompt-input"].addEventListener("keydown", function (e) {
+      if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+        e.preventDefault();
+        runAIGenerator();
+      }
+    });
 
     els["btn-library"].addEventListener("click", function () {
       renderLibraryModal();
@@ -1709,6 +1780,12 @@
       var tag = (e.target && e.target.tagName) || "";
       var isTyping = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
 
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        openModal("modal-ai");
+        els["ai-prompt-input"].focus();
+        return;
+      }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
         e.preventDefault();
         saveCurrentProject();
@@ -1774,6 +1851,7 @@
   function init() {
     cacheElements();
     renderSpriteLibrary();
+    renderAISuggestions();
     bindEvents();
     updateSavedCountBadge();
 

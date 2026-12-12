@@ -56,6 +56,10 @@
       </div>
 
       <div class="topbar-right">
+        <button id="btn-ai-generate" class="btn btn-ai" title="Generate a biology animation from a text prompt (Ctrl/Cmd+K)">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16z"/></svg>
+          <span>AI Generate</span>
+        </button>
         <button id="btn-library" class="btn btn-secondary" title="Open saved animations & biology templates">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
           <span>Library</span>
@@ -477,6 +481,7 @@
 
         <h3>Keyboard Shortcuts</h3>
         <div class="shortcut-grid">
+          <div><kbd>Ctrl/Cmd</kbd> + <kbd>K</kbd> AI Generate Animation</div>
           <div><kbd>Space</kbd> Play / Pause</div>
           <div><kbd>Ctrl/Cmd</kbd> + <kbd>S</kbd> Save Animation</div>
           <div><kbd>Ctrl/Cmd</kbd> + <kbd>Z</kbd> Undo</div>
@@ -490,6 +495,69 @@
     </div>
   </div>
 
+  <!-- Modal: AI Animation Generator -->
+  <div id="modal-ai" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-ai-title">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <div class="ai-modal-title-wrap">
+          <h2 id="modal-ai-title">AI Biology Animation Generator</h2>
+          <span class="ai-offline-pill">Instant &bull; Offline &bull; No API Key</span>
+        </div>
+        <button class="modal-close" data-close-modal="modal-ai" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body ai-modal-body">
+        <label class="field">
+          <span>Describe the biology concept you want to animate</span>
+          <textarea
+            id="ai-prompt-input"
+            rows="3"
+            placeholder="e.g., Show how mRNA leaves the nucleus to build a protein at a ribosome, or compare a plant cell and an animal cell..."
+          ></textarea>
+        </label>
+
+        <div class="ai-options-row">
+          <label class="field">
+            <span>Explanation Level</span>
+            <select id="ai-level-select">
+              <option value="simple">Simple (Middle School)</option>
+              <option value="standard" selected>Standard (High School)</option>
+              <option value="detailed">Detailed (AP / College)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Animation Length</span>
+            <select id="ai-duration-select">
+              <option value="auto" selected>Auto (Recommended)</option>
+              <option value="6">6 seconds (Quick)</option>
+              <option value="8">8 seconds</option>
+              <option value="10">10 seconds</option>
+              <option value="12">12 seconds (Slow &amp; Clear)</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="ai-suggestions-section">
+          <div class="ai-suggestions-label">Try an example prompt:</div>
+          <div id="ai-suggestion-chips" class="ai-chips"></div>
+        </div>
+
+        <div class="ai-footer-bar">
+          <label class="checkbox-field">
+            <input id="ai-autoplay-checkbox" type="checkbox" checked />
+            <span>Auto-play after generating</span>
+          </label>
+          <div class="btn-group">
+            <button class="btn btn-secondary" data-close-modal="modal-ai">Cancel</button>
+            <button id="btn-ai-run" class="btn btn-ai">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/></svg>
+              <span>Generate Animation</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast notification -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
@@ -498,6 +566,7 @@
   <script src="js/engine.js"></script>
   <script src="js/presets.js"></script>
   <script src="js/storage.js"></script>
+  <script src="js/ai.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
